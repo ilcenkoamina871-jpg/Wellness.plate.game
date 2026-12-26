@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тарелка здоровья — Wellness Hub</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:14px;background:linear-gradient(140deg,#edf4e9,#fbf7f0);font-family:Arial,sans-serif;color:#405348}
+main{max-width:900px;margin:auto;background:#fffefa;border:1px solid #e4e9df;border-radius:22px;padding:20px;box-shadow:0 8px 28px #40534818}
+header{text-align:center}.tag{color:#789b7b;letter-spacing:2px;font-size:12px}h1{margin:8px 0;font-size:clamp(26px,5vw,38px)}p{line-height:1.5;color:#748078}
+.tip{text-align:center;background:#f1f6ef;border-radius:13px;padding:12px;font-size:14px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:center;margin-top:20px}
+.plate{width:min(100%,360px);aspect-ratio:1;margin:auto;position:relative;border:11px solid white;outline:2px solid #e2e8de;border-radius:50%;overflow:hidden;box-shadow:0 6px 20px #40534822;background:conic-gradient(from -90deg,#dcebd8 0 50%,#f2dfbd 50% 75%,#eacfc7 75% 100%);touch-action:none}
+.zone{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;line-height:1.25;font-size:clamp(12px,2.4vw,16px);pointer-events:none}
+.veg{left:0;top:0;width:50%;height:100%;padding-right:10px}.grain{right:0;top:0;width:50%;height:50%;padding:0 0 10px 10px}.protein{right:0;bottom:0;width:50%;height:50%;padding:10px 0 0 10px}
+.dropped{position:absolute;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:3px;pointer-events:none}
+#drop-veg{left:2%;top:12%;width:43%;height:76%}#drop-grain{right:3%;top:4%;width:43%;height:40%}#drop-protein{right:3%;bottom:4%;width:43%;height:40%}
+.placed{font-size:clamp(20px,4vw,30px)}
+.foods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.food{border:1px solid #e4e9df;background:white;border-radius:13px;min-height:82px;padding:8px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none;user-select:none;cursor:grab}.food .emoji{font-size:28px}.food span:last-child{font-size:12px;text-align:center}.food.used{opacity:.3}.dragging{position:fixed;z-index:99;pointer-events:none;opacity:.95;transform:scale(1.1);background:white;box-shadow:0 8px 22px #40534855}
+.hint{text-align:center;font-size:12px;color:#829087;margin-top:12px}.buttons{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}button{border:0;border-radius:12px;padding:12px 18px;font-weight:bold;cursor:pointer}.primary{background:#789b7b;color:white}.secondary{background:#eef3eb;color:#405348}
+#result{display:none;margin-top:16px;background:#f1f6ef;padding:15px;border-radius:14px;text-align:center;line-height:1.5}
+@media(max-width:650px){main{padding:14px}.layout{grid-template-columns:1fr}.plate{width:min(86vw,340px)}.foods{max-width:480px;margin:auto}}
+</style></head><body><main>
+<header><div class="tag">WELLNESS HUB · ИНТЕРАКТИВНАЯ ИГРА</div><h1>🥗 Тарелка здоровья</h1><p>Перетаскивай продукты из списка прямо на подходящую часть тарелки.</p></header>
+<div class="tip">☝️ Зажми продукт пальцем или мышкой, перенеси на нужную часть тарелки и отпусти.</div>
+<div class="layout"><section><div class="plate" id="plate">
+<div class="zone veg">½<br>Овощи<br>и фрукты</div><div class="zone grain">¼<br>Цельные<br>злаки</div><div class="zone protein">¼<br>Белковые<br>продукты</div>
+<div class="dropped" id="drop-veg"></div><div class="dropped" id="drop-grain"></div><div class="dropped" id="drop-protein"></div></div><div class="hint">💧 Вода — хороший напиток на каждый день</div></section>
+<section><h2>Выбери продукты</h2><p style="font-size:13px">Каждый продукт можно использовать один раз.</p><div class="foods" id="foods">
+<div class="food" data-cat="veg"><span class="emoji">🥦</span><span>Брокколи</span></div><div class="food" data-cat="veg"><span class="emoji">🍎</span><span>Яблоко</span></div><div class="food" data-cat="veg"><span class="emoji">🥕</span><span>Морковь</span></div>
+<div class="food" data-cat="protein"><span class="emoji">🍗</span><span>Курица</span></div><div class="food" data-cat="protein"><span class="emoji">🥚</span><span>Яйцо</span></div><div class="food" data-cat="protein"><span class="emoji">🫘</span><span>Чечевица</span></div>
+<div class="food" data-cat="grain"><span class="emoji">🌾</span><span>Гречка</span></div><div class="food" data-cat="grain"><span class="emoji">🥣</span><span>Овсянка</span></div><div class="food" data-cat="grain"><span class="emoji">🍞</span><span>Цельнозерновой хлеб</span></div>
+</div></section></div>
+<div class="buttons"><button class="primary" id="check">Проверить тарелку</button><button class="secondary" id="reset">Начать заново</button></div><div id="result"></div>
+</main>
+<script>
+const plate=document.getElementById('plate'),result=document.getElementById('result');
+const foods=[...document.querySelectorAll('.food')];let drag=null,dx=0,dy=0;
+function move(x,y){if(drag){drag.style.left=(x-dx)+'px';drag.style.top=(y-dy)+'px'}}
+foods.forEach(el=>el.addEventListener('pointerdown',e=>{
+ if(el.classList.contains('used'))return;e.preventDefault();const r=el.getBoundingClientRect();
+ drag=el.cloneNode(true);drag.classList.add('dragging');drag.style.width=r.width+'px';drag.style.height=r.height+'px';drag._source=el;document.body.appendChild(drag);dx=e.clientX-r.left;dy=e.clientY-r.top;move(e.clientX,e.clientY);
+}));
+document.addEventListener('pointermove',e=>move(e.clientX,e.clientY));
+document.addEventListener('pointerup',e=>{
+ if(!drag)return;const r=plate.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+ if(inside){const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;const cat=x<.5?'veg':(y<.5?'grain':'protein');const src=drag._source;
+ if(src.dataset.cat===cat){src.classList.add('used');const icon=document.createElement('span');icon.className='placed';icon.textContent=src.querySelector('.emoji').textContent;document.getElementById('drop-'+cat).appendChild(icon);result.style.display='none'}
+ else{result.style.display='block';result.textContent='🌿 Этот продукт относится к другой группе. Попробуй другую часть тарелки!'}}
+ drag.remove();drag=null;
+});
+document.getElementById('check').onclick=()=>{
+ const counts={veg:document.querySelectorAll('#drop-veg .placed').length,grain:document.querySelectorAll('#drop-grain .placed').length,protein:document.querySelectorAll('#drop-protein .placed').length};
+ const score=Math.min(100,Math.round(Math.min(counts.veg,3)/3*50+Math.min(counts.grain,2)/2*25+Math.min(counts.protein,2)/2*25));
+ result.style.display='block';result.innerHTML=counts.veg+counts.grain+counts.protein===0?'Сначала перенеси продукты на тарелку 🙂':'<b style="font-size:21px">'+score+' баллов из 100</b><br>'+(counts.veg>=2&&counts.grain>=1&&counts.protein>=1?'Отлично! На тарелке есть продукты из всех групп.':'Хорошее начало! Добавь продукты в каждую часть тарелки.')+'<br><small>Это обучающая модель: пропорции — ориентир, а не строгая норма для каждого человека.</small>';
+};
+document.getElementById('reset').onclick=()=>{['veg','grain','protein'].forEach(c=>document.getElementById('drop-'+c).innerHTML='');foods.forEach(f=>f.classList.remove('used'));result.style.display='none';result.innerHTML=''};
+</script></body></html>
